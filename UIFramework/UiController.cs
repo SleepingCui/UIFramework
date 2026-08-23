@@ -20,6 +20,12 @@ namespace UIFramework
         /// <summary>自动保存防抖间隔（s）</summary>
         private const float AutoSaveInterval = 1.0f;
 
+        /// <summary>模块名左侧 ● 指示的固定绘制宽度</summary>
+        private const float DotWidth = 14f;
+
+        /// <summary>● 指示距按钮左缘的边距</summary>
+        private const float DotLeftMargin = 4f;
+
         private readonly UiStyles _styles = new UiStyles();
         private bool _stylesInitialized;
         private float _lastSaveTime;
@@ -190,9 +196,7 @@ namespace UIFramework
             {
                 var mod = panel.Modules[i];
                 GUIStyle btnStyle = mod.Enabled ? _styles.ModuleOnStyle : _styles.ModuleOffStyle;
-                string labelText = string.Format("  {0}{1}", mod.IsWindowOpen ? "●" : "", mod.Name);
-
-                Rect btnRect = GUILayoutUtility.GetRect(new GUIContent(labelText), btnStyle, GUILayout.Height(24));
+                Rect btnRect = GUILayoutUtility.GetRect(new GUIContent(mod.Name), btnStyle, GUILayout.Height(24));
                 Event e = Event.current;
 
                 if (e.type == EventType.MouseDown && btnRect.Contains(e.mousePosition))
@@ -209,8 +213,19 @@ namespace UIFramework
                     }
                     e.Use();
                 }
+                
+                if (e.type == EventType.Repaint)
+                {
+                    btnStyle.Draw(btnRect, false, false, false, false);
+                    if (mod.IsWindowOpen)
+                    {
+                        GUI.Label(new Rect(btnRect.x + DotLeftMargin, btnRect.y, DotWidth, btnRect.height), "●", btnStyle);
+                    }
+                    Vector2 nameSize = btnStyle.CalcSize(new GUIContent(mod.Name));
+                    float nameX = btnRect.x + (btnRect.width - nameSize.x) * 0.5f;
+                    GUI.Label(new Rect(nameX, btnRect.y, nameSize.x + 2f, btnRect.height), mod.Name, btnStyle);
+                }
 
-                GUI.Label(btnRect, labelText, btnStyle);
                 GUILayout.Space(2);
             }
             GUILayout.EndVertical();
@@ -220,8 +235,7 @@ namespace UIFramework
             GUILayout.EndVertical();
             GUI.DragWindow(new Rect(0, 0, panel.WindowRect.width, 30));
         }
-
-        // 形参 windowID 由 GUILayout.Window 的委托签名要求，框架内部无需使用
+        
         // ReSharper disable once UnusedParameter.Local
         private void DrawSubSettingsWindow(int windowID, UiModule mod)
         {

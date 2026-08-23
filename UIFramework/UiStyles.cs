@@ -49,6 +49,7 @@ namespace UIFramework
             {
                 fontSize = 13,
                 fontStyle = FontStyle.Bold,
+                wordWrap = false,
                 alignment = TextAnchor.MiddleCenter,
                 normal = { textColor = Color.white }
             };
@@ -56,17 +57,18 @@ namespace UIFramework
             ModuleOffStyle = new GUIStyle(GUI.skin.label)
             {
                 fontSize = 12,
-                alignment = TextAnchor.MiddleLeft,
+                wordWrap = false, 
                 border = new RectOffset(btnRadius, btnRadius, btnRadius, btnRadius)
             };
-            SetSolidStyle(ModuleOffStyle, _moduleOffTex, new Color(0.85f, 0.85f, 0.85f), 12);
-
+            
+            SetSolidStyle(ModuleOffStyle, _moduleOffTex, new Color(0.85f, 0.85f, 0.85f), 12, TextAnchor.MiddleLeft);
             ModuleOnStyle = new GUIStyle(ModuleOffStyle);
-            SetSolidStyle(ModuleOnStyle, _moduleOnTex, Color.white, 12);
+            SetSolidStyle(ModuleOnStyle, _moduleOnTex, Color.white, 12, TextAnchor.MiddleLeft);
 
             LabelStyle = new GUIStyle(GUI.skin.label)
             {
                 fontSize = 11,
+                wordWrap = false,
                 alignment = TextAnchor.MiddleLeft,
                 normal = { textColor = new Color(0.85f, 0.85f, 0.85f) }
             };
@@ -133,11 +135,11 @@ namespace UIFramework
             else Object.DestroyImmediate(tex);
         }
 
-        private void SetSolidStyle(GUIStyle style, Texture2D bgTex, Color textColor, int fontSize)
+        private void SetSolidStyle(GUIStyle style, Texture2D bgTex, Color textColor, int fontSize, TextAnchor alignment = TextAnchor.MiddleCenter)
         {
             style.fontSize = fontSize;
-            style.alignment = TextAnchor.MiddleCenter;
-            
+            style.alignment = alignment;
+
             style.margin = new RectOffset(0, 0, 2, 2);
             style.padding = new RectOffset(0, 0, 0, 0);
             style.border = new RectOffset(0, 0, 0, 0);
