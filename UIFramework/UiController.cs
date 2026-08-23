@@ -1,0 +1,261 @@
+using UnityEngine;
+using UIFramework.Models;
+using UIFramework.Settings;
+
+namespace UIFramework
+{
+    /// <summary>
+    /// 框架的 MonoBehaviour 驱动（由 <see cref="UiFramework.Register"/> 自动创建，无需手动挂载）：
+    /// 处理全局热键、模块绑定热键、输入捕获、窗口绘制、光标管理与防抖自动保存。
+    ///
+    /// 交互语义：
+    /// 左键点击模块 = 切换开关；右键点击 = 打开/关闭设置子窗口；
+    /// 标题栏拖拽 = 移动窗口；子窗口标题栏右侧 X = 关闭。
+    /// </summary>
+    public class UiController : MonoBehaviour
+    {
+        /// <summary>面板内容区最大高度，超出后出现滚动条</summary>
+        private const int MaxPanelContentHeight = 420;
+
+        /// <summary>自动保存防抖间隔（s）</summary>
+        private const float AutoSaveInterval = 1.0f;
+
+        private readonly UiStyles _styles = new UiStyles();
+        private bool _stylesInitialized;
+        private float _lastSaveTime;
+
+        private bool _cursorCaptured;
+        private bool _prevCursorVisible;
+        private CursorLockMode _prevCursorLockMode;
+
+        private void Awake()
+        {
+            // 为所有面板与模块分配种子化窗口 ID
+            foreach (var panel in UiFramework.Panels)
+            {
+                panel.WindowID = UiFramework.NextWindowId();
+                foreach (var mod in panel.Modules)
+                {
+                    mod.SubWindowID = UiFramework.NextWindowId();
+                }
+            }
+        }
+
+        private void Update()
+        {
+            if (Input.GetKeyDown(UiFramework.ToggleKey))
+            {
+                UiFramework.ShowGUI = !UiFramework.ShowGUI;
+            }
+
+            HandleGlobalBinds();
+            HandleCursor();
+            AutoSave();
+        }
+
+        /// <summary>处理各模块的全局开关热键</summary>
+        private void HandleGlobalBinds()
+        {
+            foreach (var panel in UiFramework.Panels)
+            {
+                foreach (var mod in panel.Modules)
+                {
+                    var bind = mod.BindKeySetting;
+                    if (bind.Key != KeyCode.None && !bind.IsBinding && Input.GetKeyDown(bind.Key))
+                    {
+                        mod.Enabled = !mod.Enabled;
+                    }
+                }
+            }
+        }
+
+        /// <summary>界面显示时强制显示光标并解除锁定，隐藏时恢复原状</summary>
+        private void HandleCursor()
+        {
+            bool show = UiFramework.ShowGUI;
+            if (show && !_cursorCaptured)
+            {
+                _cursorCaptured = true;
+                _prevCursorVisible = Cursor.visible;
+                _prevCursorLockMode = Cursor.lockState;
+                Cursor.visible = true;
+                Cursor.lockState = CursorLockMode.None;
+            }
+            else if (!show && _cursorCaptured)
+            {
+                Cursor.visible = _prevCursorVisible;
+                Cursor.lockState = _prevCursorLockMode;
+                _cursorCaptured = false;
+            }
+        }
+
+        /// <summary>防抖自动保存：有变更且距上次保存超过间隔时写盘</summary>
+        private void AutoSave()
+        {
+            if (UiFramework.HasPendingSave() && Time.unscaledTime - _lastSaveTime >= AutoSaveInterval)
+            {
+                UiFramework.Save();
+                _lastSaveTime = Time.unscaledTime;
+            }
+        }
+
+        private void OnApplicationQuit()
+        {
+            UiFramework.Save();
+        }
+
+        private void OnGUI()
+        {
+            if (!UiFramework.ShowGUI) return;
+
+            if (!_stylesInitialized)
+            {
+                _styles.Init();
+                _stylesInitialized = true;
+            }
+
+            GUI.depth = -9999;
+
+            Matrix4x4 backupMatrix = GUI.matrix;
+            GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(UiFramework.UIScale, UiFramework.UIScale, 1f));
+
+            HandleKeybindInput();
+
+            // 主面板
+            for (int i = 0; i < UiFramework.Panels.Count; i++)
+            {
+                var panel = UiFramework.Panels[i];
+                Rect before = panel.WindowRect;
+                panel.WindowRect = GUILayout.Window(panel.WindowID, panel.WindowRect,
+                    (id) => DrawPanelContent(id, panel), "", _styles.WindowStyle);
+                if (panel.WindowRect != before)
+                {
+                    UiFramework.RequestSave();
+                }
+            }
+
+            // 子窗口
+            for (int i = 0; i < UiFramework.Panels.Count; i++)
+            {
+                foreach (var mod in UiFramework.Panels[i].Modules)
+                {
+                    if (mod.IsWindowOpen)
+                    {
+                        mod.SubWindowRect = GUILayout.Window(mod.SubWindowID, mod.SubWindowRect,
+                            (id) => DrawSubSettingsWindow(id, mod), "", _styles.SubWindowStyle);
+                    }
+                }
+            }
+
+            GUI.matrix = backupMatrix;
+        }
+
+        /// <summary>子窗口内按键绑定捕获：任意处于绑定状态的 KeybindSetting 捕获下一次按键，Esc 取消</summary>
+        private void HandleKeybindInput()
+        {
+            Event e = Event.current;
+            if (e != null && e.isKey && e.type == EventType.KeyDown)
+            {
+                foreach (var panel in UiFramework.Panels)
+                {
+                    foreach (var mod in panel.Modules)
+                    {
+                        foreach (var setting in mod.Settings)
+                        {
+                            KeybindSetting bind = setting as KeybindSetting;
+                            if (bind != null && bind.IsBinding)
+                            {
+                                bind.Key = (e.keyCode == KeyCode.Escape) ? KeyCode.None : e.keyCode;
+                                bind.IsBinding = false;
+                                e.Use();
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 形参 windowID 由 GUILayout.Window 的委托签名要求，框架内部无需使用
+        // ReSharper disable once UnusedParameter.Local
+        private void DrawPanelContent(int windowID, UiPanel panel)
+        {
+            GUILayout.BeginVertical();
+            GUILayout.Space(2);
+            GUILayout.Label(panel.Title, _styles.HeaderStyle, GUILayout.Height(22));
+            GUILayout.Space(4);
+            panel.ScrollPos = GUILayout.BeginScrollView(panel.ScrollPos, GUILayout.Height(MaxPanelContentHeight));
+            GUILayout.BeginVertical(GUILayout.ExpandWidth(true));
+            for (int i = 0; i < panel.Modules.Count; i++)
+            {
+                var mod = panel.Modules[i];
+                GUIStyle btnStyle = mod.Enabled ? _styles.ModuleOnStyle : _styles.ModuleOffStyle;
+                string labelText = string.Format("  {0}{1}", mod.IsWindowOpen ? "●" : "", mod.Name);
+
+                Rect btnRect = GUILayoutUtility.GetRect(new GUIContent(labelText), btnStyle, GUILayout.Height(24));
+                Event e = Event.current;
+
+                if (e.type == EventType.MouseDown && btnRect.Contains(e.mousePosition))
+                {
+                    if (e.button == 0) mod.Enabled = !mod.Enabled;
+                    else if (e.button == 1)
+                    {
+                        mod.IsWindowOpen = !mod.IsWindowOpen;
+                        if (mod.IsWindowOpen)
+                        {
+                            mod.SubWindowRect.x = panel.WindowRect.x + panel.WindowRect.width + 10;
+                            mod.SubWindowRect.y = panel.WindowRect.y;
+                        }
+                    }
+                    e.Use();
+                }
+
+                GUI.Label(btnRect, labelText, btnStyle);
+                GUILayout.Space(2);
+            }
+            GUILayout.EndVertical();
+
+            GUILayout.EndScrollView();
+
+            GUILayout.EndVertical();
+            GUI.DragWindow(new Rect(0, 0, panel.WindowRect.width, 30));
+        }
+
+        // 形参 windowID 由 GUILayout.Window 的委托签名要求，框架内部无需使用
+        // ReSharper disable once UnusedParameter.Local
+        private void DrawSubSettingsWindow(int windowID, UiModule mod)
+        {
+            GUILayout.BeginVertical();
+            GUILayout.Space(2);
+
+            // 标题栏 + X 
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(mod.Name, _styles.HeaderStyle, GUILayout.Height(20));
+            GUILayout.FlexibleSpace();
+            if (GUILayout.Button("X", _styles.ResetBtnStyle, GUILayout.Width(18), GUILayout.Height(18)))
+            {
+                mod.IsWindowOpen = false;
+            }
+            GUILayout.EndHorizontal();
+
+            // Desc
+            if (!string.IsNullOrEmpty(mod.Description))
+            {
+                GUILayout.Space(2);
+                GUILayout.Label(mod.Description, _styles.DescriptionStyle);
+            }
+
+            GUILayout.Space(6);
+
+            // 绘制具体的设置项
+            foreach (var setting in mod.Settings)
+            {
+                setting.DrawUI(_styles);
+                GUILayout.Space(3);
+            }
+
+            GUILayout.EndVertical();
+            GUI.DragWindow(new Rect(0, 0, mod.SubWindowRect.width, 30));
+        }
+    }
+}
