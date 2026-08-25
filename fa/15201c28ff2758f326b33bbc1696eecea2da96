@@ -1,0 +1,45 @@
+UIFramework/Models/UIModule.cs
+  s_2b6bcfb6fd9bc9::t_fc3d38f74653e4 12,14-15,19,23-24,27-28,44,46,52-53,55,59,61,64,77,79,81,85,87,91,93,97,99,103-115,120,122,124,128,130,134,136,140-147,152
+UIFramework/Models/UIPanel.cs
+  s_2b6bcfb6fd9bc9::t_d1e4f34fb7c56d 7-8,10,12,16,19,21,26,28,31-32,35-36,42-43,45
+UIFramework/Settings/BoolSetting.cs
+  s_2b6bcfb6fd9bc9::t_a3b1c91799d3de 24,35
+UIFramework/Settings/DropdownSetting.cs
+  s_2b6bcfb6fd9bc9::t_5fbc02f70468c1 1-121
+UIFramework/Settings/ISetting.cs
+  s_2b6bcfb6fd9bc9::t_2419fdf75143dc 7-8,12-14,22,27,39-42,47,49,51,60
+UIFramework/Settings/NumberSetting.cs
+  s_2b6bcfb6fd9bc9::t_9594493f2a8150 31,44
+UIFramework/Settings/OptionsSettingBase.cs
+  s_2b6bcfb6fd9bc9::t_63666bc0e59c19 1-71
+UIFramework/Settings/SegmentedSetting.cs
+  s_2b6bcfb6fd9bc9::t_f32eff074e2128 1-42
+UIFramework/UIController.cs
+  s_7e7faaab113140::t_d8798576827bfc 8,10,17,28,30,33,40,42,53,69,89,91,98,103,114,117,120,122,128,133,135,148,154,174-209,212,265
+UIFramework/UIStyles.cs
+  s_7e7faaab113140::t_4b5ae6185c7d2c 9,14,16,34,115-137,154
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.23",
+  "base_commit_sha": "fa15201c28ff2758f326b33bbc1696eecea2da96",
+  "prompts": {},
+  "sessions": {
+    "s_2b6bcfb6fd9bc9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c5ffa878-91a2-4f35-8c4d-5916389822f3",
+        "model": "unknown"
+      },
+      "human_author": "SleepingCui <130898297+SleepingCui@users.noreply.github.com>"
+    },
+    "s_7e7faaab113140": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8e5c7c48-2acb-4f8d-ab71-57c60c1d468b",
+        "model": "unknown"
+      },
+      "human_author": "SleepingCui <130898297+SleepingCui@users.noreply.github.com>"
+    }
+  }
+}
