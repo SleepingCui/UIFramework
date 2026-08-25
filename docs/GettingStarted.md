@@ -32,15 +32,15 @@ public static bool Load(UnityModManager.ModEntry modEntry)
 {
     Mod = modEntry;
 
-    // ① 初始化框架：seed 决定窗口 ID 基数（多个 mod 用不同 seed 防冲突）
-    UiFramework.Initialize("MyMod");
+    // 初始化框架：seed 决定窗口 ID 基数（多个 mod 用不同 seed 防冲突）
+    UIManager.Initialize("MyMod");
 
-    // ② 指定配置文件路径（mod 安装目录下）
-    UiFramework.SetSaveFile(Path.Combine(modEntry.Path, "config.json"));
+    // 指定配置文件路径（mod 安装目录下）
+    UIManager.SetSaveFile(Path.Combine(modEntry.Path, "config.json"));
 
-    // ③ 注册面板与模块（见下一节），然后恢复已保存的配置
+    // 注册面板与模块（见下一节），然后恢复已保存的配置
     BuildPanels();
-    UiFramework.Load();
+    UIManager.Load();
 
     return true;
 }
@@ -48,33 +48,33 @@ public static bool Load(UnityModManager.ModEntry modEntry)
 
 ## 3. 注册面板与模块
 
-框架的核心模型是 **面板（UiPanel）→ 模块（UiModule）→ 设置项（ISetting）** 三级结构：
+框架的核心模型是 **面板（UIPanel）→ 模块（UIModule）→ 设置项（ISetting）** 三级结构：
 
 ```csharp
 private static void BuildPanels()
 {
-    var combat = UiFramework.CreatePanel("战斗", 50, 80);
-    combat.AddModule("显示伤害", "开启后屏幕上显示伤害数字", true)
-          .Number("字体大小", 16f, 8, 48)        // 数值：文本框 + 滑块 + 重置按钮
-          .Bool("仅玩家", true)                   // 布尔：自定义复选框
-          .Keybind("开关", KeyCode.F)             // 按键：点击后按任意键捕获
-          .OnChanged(m => Log("数值变了: " + m.GetNumber("字体大小")))
+    var combat = UIManager.CreatePanel("combat", "战斗", 50, 80);
+    combat.AddModule("dmg", "显示伤害", "开启后屏幕上显示伤害数字", true)
+          .Number("font_size", "字体大小", 16f, 8, 48)   // 数值：文本框 + 滑块 + 重置按钮
+          .Bool("only_player", "仅玩家", true)           // 布尔：自定义复选框
+          .Keybind("toggle", "开关", KeyCode.F)          // 按键：点击后按任意键捕获
+          .OnChanged(m => Log("数值变了: " + m.GetNumber("font_size")))
           .OnEnabledChanged(m => Log("开关切换: " + m.Enabled));
 
-    var misc = UiFramework.CreatePanel("杂项", 300, 80);
-    misc.AddModule("自动保存", "演示模块")
-        .Bool("启用", true);
+    var misc = UIManager.CreatePanel("misc", "杂项", 300, 80);
+    misc.AddModule("autosave", "自动保存", "演示模块")
+        .Bool("auto_enabled", "启用", true);
 
-    // 模块默认自带一个 "Bind" 按键设置：设置后可在游戏内随时全局开关该模块
-    // （主窗口右键模块 → 点击 [Bind] → 按下目标按键）
+    // 模块默认自带一个 Bind 按键设置（id 为 模块Id + "::bind"）：
+    // 设置后可在游戏内随时全局开关该模块（主窗口右键模块 → 点击 [Bind] → 按下目标按键）
 }
 ```
 
 要点：
 
-- `AddModule(name, desc, enabled)` 返回 `UiModule`，`Number/Bool/Keybind/OnChanged/OnEnabledChanged` 均返回自身，可无限链式
-- 设置项**名称即唯一标识**（JSON 键、按名取值的索引），同一模块内不可重名
-- 取值用 `GetBool(name)` / `GetNumber(name)` / `GetKey(name)`，未找到时返回默认值
+- `AddModule(id, name, desc, enabled)` 返回 `UIModule`，`Number/Bool/Keybind/OnChanged/OnEnabledChanged` 均返回自身，可无限链式
+- **ID 即身份**：每个面板 / 模块 / 设置项的 `id` 必须全局唯一（空或重复时抛 `InvalidOperationException`），是 JSON 键与按 ID 取值的索引；`name` / `title` 只用于界面展示
+- 取值用 `GetBool(id)` / `GetNumber(id)` / `GetKey(id)`，未找到时返回默认值
 - 每个模块自动携带一个 `Bind` 按键设置（显示在子窗口第一项），用于全局开关热键
 
 ## 4. 生命周期接线
@@ -86,12 +86,12 @@ private static bool OnToggle(UnityModManager.ModEntry modEntry, bool value)
 {
     if (value)
     {
-        UiFramework.Register();    // 创建常驻 GameObject + UiController（OnGUI 驱动）
+        UIManager.Register();    // 创建常驻 GameObject + UIController（OnGUI 驱动）
     }
     else
     {
-        UiFramework.Save();        // 退出前落盘当前配置
-        UiFramework.Unregister();  // 销毁控制器
+        UIManager.Save();        // 退出前落盘当前配置
+        UIManager.Unregister();  // 销毁控制器
     }
     return true;
 }
@@ -99,7 +99,7 @@ private static bool OnToggle(UnityModManager.ModEntry modEntry, bool value)
 
 框架会自管以下内容，mod 无需参与：
 
-- 全局显隐热键（默认 F8，`UiFramework.ToggleKey` 可改）
+- 全局显隐热键（默认 F8，`UIManager.ToggleKey` 可改）
 - 界面显示时强制解锁光标并显示，隐藏时恢复
 - 配置变更防抖自动保存（1 秒间隔）+ `OnApplicationQuit` 兜底保存
 - 模块 `Bind` 键全局监听

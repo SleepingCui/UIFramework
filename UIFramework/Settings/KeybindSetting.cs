@@ -5,7 +5,7 @@ namespace UIFramework.Settings
 {
     /// <summary>
     /// 按键绑定设置项：点击 [F8] 按钮进入绑定模式，按下任意键完成绑定，Esc 取消（设为 None）。
-    /// 仅 <see cref="UIFramework.Models.UiModule.BindKeySetting"/> 会被当作模块的全局开关热键处理，其余按键设置只做被动存储。
+    /// 仅 <see cref="global::UIFramework.Models.UIModule.BindKeySetting"/> 会被当作模块的全局开关热键处理，其余按键设置只做被动存储。
     /// </summary>
     public class KeybindSetting : SettingBase
     {
@@ -24,10 +24,10 @@ namespace UIFramework.Settings
             }
         }
 
-        /// <summary>是否正处于等待按键的绑定捕获状态</summary>
+        // 是否正处于等待按键的绑定捕获状态
         public bool IsBinding { get; set; }
 
-        public KeybindSetting(string name, KeyCode defaultKey = KeyCode.None) : base(name)
+        public KeybindSetting(string id, string name, KeyCode defaultKey = KeyCode.None) : base(id, name)
         {
             _defaultKey = defaultKey;
             _key = defaultKey;
@@ -39,7 +39,7 @@ namespace UIFramework.Settings
             IsBinding = false;
         }
 
-        public override void DrawUI(UiStyles styles)
+        public override void DrawUI(UIStyles styles)
         {
             GUILayout.BeginHorizontal();
             GUILayout.Label(Name, styles.LabelStyle);

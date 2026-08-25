@@ -6,13 +6,14 @@ namespace UIFramework
     /// 框架内置的深色主题样式集：圆角窗口、模块按钮、复选框、输入框等。
     /// 所有纹理均通过 TextureFactory 运行时生成；调用 Rebuild() 可整体重建。
     /// </summary>
-    public class UiStyles
+    public class UIStyles
     {
         public GUIStyle WindowStyle, SubWindowStyle, HeaderStyle, ModuleOffStyle, ModuleOnStyle;
         public GUIStyle LabelStyle, DescriptionStyle, BindBtnStyle, ResetBtnStyle, TextInputStyle;
         public GUIStyle CheckboxOffStyle, CheckboxOnStyle;
+        public GUIStyle DropdownBtnStyle, SegmentOffStyle, SegmentOnStyle, PopupOptionStyle, PopupSelectedStyle;
 
-        private Texture2D _windowBgTex, _moduleOffTex, _moduleOnTex, _darkInputTex, _checkboxOnTex;
+        private Texture2D _windowBgTex, _moduleOffTex, _moduleOnTex, _darkInputTex, _checkboxOnTex, _hoverTex;
 
         public void Init()
         {
@@ -30,6 +31,7 @@ namespace UIFramework
             _moduleOffTex = TextureFactory.CreateRounded(64, 24, btnRadius, modOffBg);
             _moduleOnTex = TextureFactory.CreateRounded(64, 24, btnRadius, modOnBg);
             _darkInputTex = TextureFactory.CreateSolid(darkInputColor);
+            _hoverTex = TextureFactory.CreateSolid(new Color(0.28f, 0.28f, 0.30f, 1f));
 
             WindowStyle = new GUIStyle
             {
@@ -110,6 +112,29 @@ namespace UIFramework
             TextInputStyle.hover.textColor = Color.white;
             TextInputStyle.active.background = _darkInputTex;
             TextInputStyle.active.textColor = Color.white;
+
+            // 下拉按钮：深色实底、白字、左对齐；文字由 DropdownSetting 手动绘制（跑马灯 + 右缘箭头）
+            DropdownBtnStyle = new GUIStyle(GUI.skin.button);
+            SetSolidStyle(DropdownBtnStyle, _darkInputTex, Color.white, 11, TextAnchor.MiddleLeft);
+            DropdownBtnStyle.wordWrap = false;
+
+            // 分段控制器段按钮：未选中 / 选中（左侧 2px 缝隙分隔相邻段，两样式 margin 一致防高度不齐）
+            SegmentOffStyle = new GUIStyle(GUI.skin.button);
+            SetSolidStyle(SegmentOffStyle, _moduleOffTex, new Color(0.85f, 0.85f, 0.85f), 10, TextAnchor.MiddleCenter);
+            SegmentOffStyle.margin = new RectOffset(2, 0, 2, 2);
+
+            SegmentOnStyle = new GUIStyle(GUI.skin.button);
+            SetSolidStyle(SegmentOnStyle, _moduleOnTex, Color.white, 10, TextAnchor.MiddleCenter);
+            SegmentOnStyle.margin = new RectOffset(2, 0, 2, 2);
+
+            // 下拉弹层选项：普通 / 悬停高亮 / 选中
+            PopupOptionStyle = new GUIStyle(GUI.skin.button);
+            SetSolidStyle(PopupOptionStyle, _darkInputTex, new Color(0.9f, 0.9f, 0.9f), 11, TextAnchor.MiddleLeft);
+            PopupOptionStyle.hover.background = _hoverTex;
+            PopupOptionStyle.hover.textColor = Color.white;
+
+            PopupSelectedStyle = new GUIStyle(GUI.skin.button);
+            SetSolidStyle(PopupSelectedStyle, _moduleOnTex, Color.white, 11, TextAnchor.MiddleLeft);
         }
 
         /// <summary>释放当前纹理并重新生成全部样式（可用于换肤后整体刷新）</summary>
@@ -126,6 +151,7 @@ namespace UIFramework
             DestroyTexture(_moduleOnTex); _moduleOnTex = null;
             DestroyTexture(_darkInputTex); _darkInputTex = null;
             DestroyTexture(_checkboxOnTex); _checkboxOnTex = null;
+            DestroyTexture(_hoverTex); _hoverTex = null;
         }
 
         private static void DestroyTexture(Texture2D tex)

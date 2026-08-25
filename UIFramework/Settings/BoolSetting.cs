@@ -21,7 +21,7 @@ namespace UIFramework.Settings
             }
         }
 
-        public BoolSetting(string name, bool defaultValue = false) : base(name)
+        public BoolSetting(string id, string name, bool defaultValue = false) : base(id, name)
         {
             _defaultValue = defaultValue;
             _value = defaultValue;
@@ -32,7 +32,7 @@ namespace UIFramework.Settings
             Value = _defaultValue;
         }
 
-        public override void DrawUI(UiStyles styles)
+        public override void DrawUI(UIStyles styles)
         {
             GUILayout.BeginHorizontal();
             GUILayout.Label(Name, styles.LabelStyle);

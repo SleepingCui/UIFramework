@@ -10,7 +10,7 @@ namespace UIFramework.Persistence
     /// <summary>反序列化得到的单面板配置</summary>
     public class SavedPanel
     {
-        public string Name { get; set; }
+        public string Id { get; set; }
         public float X { get; set; }
         public float Y { get; set; }
         public List<SavedModule> Modules { get; set; }
@@ -19,7 +19,7 @@ namespace UIFramework.Persistence
     /// <summary>反序列化得到的单模块配置</summary>
     public class SavedModule
     {
-        public string Name { get; set; }
+        public string Id { get; set; }
         public bool Enabled { get; set; }
         public Dictionary<string, object> Settings { get; set; }
     }
@@ -29,22 +29,22 @@ namespace UIFramework.Persistence
     {
         private class SaveRoot
         {
-            public float UiScale { get; set; }
+            public float UIScale { get; set; }
             public Dictionary<string, SavedPanel> Panels { get; set; }
         }
 
-        public static void Save(string path, float uiScale, List<UiPanel> panels)
+        public static void Save(string path, float uiScale, List<UIPanel> panels)
         {
             try
             {
                 var root = new SaveRoot();
-                root.UiScale = uiScale;
+                root.UIScale = uiScale;
                 root.Panels = new Dictionary<string, SavedPanel>();
 
                 foreach (var panel in panels)
                 {
                     var sp = new SavedPanel();
-                    sp.Name = panel.Title;
+                    sp.Id = panel.Id;
                     sp.X = panel.WindowRect.x;
                     sp.Y = panel.WindowRect.y;
                     sp.Modules = new List<SavedModule>();
@@ -52,16 +52,16 @@ namespace UIFramework.Persistence
                     foreach (var mod in panel.Modules)
                     {
                         var sm = new SavedModule();
-                        sm.Name = mod.Name;
+                        sm.Id = mod.Id;
                         sm.Enabled = mod.Enabled;
                         sm.Settings = new Dictionary<string, object>();
                         foreach (var setting in mod.Settings)
                         {
-                            sm.Settings[setting.Name] = setting.GetValue();
+                            sm.Settings[setting.Id] = setting.GetValue();
                         }
                         sp.Modules.Add(sm);
                     }
-                    root.Panels[panel.Title] = sp;
+                    root.Panels[panel.Id] = sp;
                 }
 
                 string dir = Path.GetDirectoryName(path);
@@ -85,12 +85,12 @@ namespace UIFramework.Persistence
                 var root = JsonConvert.DeserializeObject<SaveRoot>(File.ReadAllText(path));
                 if (root == null || root.Panels == null) return false;
 
-                uiScale = root.UiScale;
+                uiScale = root.UIScale;
                 foreach (var kv in root.Panels)
                 {
                     var sp = kv.Value;
                     if (sp == null || sp.Modules == null) continue;
-                    sp.Name = kv.Key;
+                    sp.Id = kv.Key;
                     panels.Add(sp);
                 }
                 return true;

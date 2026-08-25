@@ -1,6 +1,6 @@
 # UIFramework
 
-闲的没事vibe出的一个垃圾框架
+闲的没事vibe出的垃圾框架
 
 [Docs](docs/README.md)
 

@@ -4,9 +4,9 @@
 
 ```
 UIFramework/                      ← 框架类库（零加载器依赖）
-├── UiFramework.cs                ← 门面：静态 API + 面板注册 + 存取
-├── UiController.cs               ← MonoBehaviour：绘制循环、输入、光标、自动保存
-├── UiStyles.cs                   ← 深色主题样式集（可整体重建）
+├── UIManager.cs                ← 门面：静态 API + 面板注册 + 存取
+├── UIController.cs               ← MonoBehaviour：绘制循环、输入、光标、自动保存
+├── UIStyles.cs                   ← 深色主题样式集（可整体重建）
 ├── TextureFactory.cs             ← 运行时纹理生成（纯色/圆角/描边）
 ├── Settings/                     ← 设置项抽象与内置实现
 │   ├── ISetting.cs               （接口 + SettingBase 基类）
@@ -14,8 +14,8 @@ UIFramework/                      ← 框架类库（零加载器依赖）
 │   ├── NumberSetting.cs
 │   └── KeybindSetting.cs
 ├── Models/                       ← 数据模型
-│   ├── UiModule.cs               （模块：开关 + 设置列表 + 子窗口 + 热键）
-│   └── UiPanel.cs                （面板：窗口矩形 + 滚动位置）
+│   ├── UIModule.cs               （模块：开关 + 设置列表 + 子窗口 + 热键）
+│   └── UIPanel.cs                （面板：窗口矩形 + 滚动位置）
 └── Persistence/
     └── ConfigSerializer.cs       ← JSON 存取（容错，见 Persistence.md）
 ```
@@ -26,18 +26,18 @@ UIFramework/                      ← 框架类库（零加载器依赖）
 
 ```
 Mod Load (UMM 入口)
-  ├─ UiFramework.Initialize("seed")      # 窗口 ID 基数
-  ├─ UiFramework.SetSaveFile(path)
+  ├─ UIManager.Initialize("seed")      # 窗口 ID 基数
+  ├─ UIManager.SetSaveFile(path)
   ├─ 构建面板                            # CreatePanel + AddModule (fluent)
-  └─ UiFramework.Load()                  # 恢复配置（触发模块级回调）
+  └─ UIManager.Load()                  # 恢复配置（触发模块级回调）
 
-Mod OnToggle(true)  → UiFramework.Register()    # 创建 UiFramework_Holder GameObject
-  └─ UiController.Awake()                         # 补发窗口 ID（含之后新建的模块）
-  └─ UiController.Update()                        # 每帧：热键/绑定键/光标/防抖保存
-  └─ UiController.OnGUI()                         # 每帧：绘制面板与子窗口
+Mod OnToggle(true)  → UIManager.Register()    # 创建 UIFramework_Holder GameObject
+  └─ UIController.Awake()                         # 补发窗口 ID（含之后新建的模块）
+  └─ UIController.Update()                        # 每帧：热键/绑定键/光标/防抖保存
+  └─ UIController.OnGUI()                         # 每帧：绘制面板与子窗口
 
 Mod OnToggle(false) → Save() + Unregister()
-游戏退出             → UiController.OnApplicationQuit() → Save()
+游戏退出             → UIController.OnApplicationQuit() → Save()
 ```
 
 ## 绘制循环（OnGUI）
@@ -45,7 +45,7 @@ Mod OnToggle(false) → Save() + Unregister()
 ```
 OnGUI()
  ├─ ShowGUI == false → 直接返回
- ├─ 首次 → UiStyles.Init()（生成纹理与样式）
+ ├─ 首次 → UIStyles.Init()（生成纹理与样式）
  ├─ GUI.depth = -9999                          # 置顶绘制
  ├─ GUI.matrix = 缩放(UIScale)                  # 全局缩放，退出前备份/恢复
  ├─ HandleKeybindInput()                       # 捕获处于 IsBinding 的按键
@@ -92,15 +92,15 @@ windowID = idBase + 自增计数
 ```
 设置项 Value 赋值（变化才触发）
    → setting.Changed(ISetting)
-   → UiModule.OnSettingChanged → module.Changed(UiModule)
-      → UiFramework.RequestSave()        # 标记 _dirty
+   → UIModule.OnSettingChanged → module.Changed(UIModule)
+      → UIManager.RequestSave()        # 标记 _dirty
       → 用户回调（OnChanged）
 模块 Enabled 赋值（变化才触发）
    → module.EnabledChanged → 用户回调
    → module.Changed → RequestSave() → 用户回调
 ```
 
-保存由 `UiController.Update` 防抖触发：`_dirty && 距上次保存 ≥ 1s` 才写盘；`OnApplicationQuit` 与 mod 关闭时立即保存兜底。拖拽窗口（rect 变化）也会 `RequestSave()`。
+保存由 `UIController.Update` 防抖触发：`_dirty && 距上次保存 ≥ 1s` 才写盘；`OnApplicationQuit` 与 mod 关闭时立即保存兜底。拖拽窗口（rect 变化）也会 `RequestSave()`。
 
 ## 样式与纹理
 
@@ -109,7 +109,7 @@ windowID = idBase + 自增计数
   - `CreateSolid`：1×1 纯色（按钮、输入框底）
   - `CreateBordered`：checkbox 的 16×16 白芯描边
 - 纹理标记 `DontUnloadUnusedAsset`，防止场景切换时被 Unity 卸载导致样式变黑
-- `UiStyles.Rebuild()` 可整体重建（换肤后刷新）
+- `UIStyles.Rebuild()` 可整体重建（换肤后刷新）
 - 样式统一设置 hover/active/on* 状态，避免 IMGUI 默认高亮盖住自定义底图
 
 ## 输入与光标

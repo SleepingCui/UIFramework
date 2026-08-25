@@ -28,7 +28,7 @@ namespace UIFramework.Settings
             }
         }
 
-        public NumberSetting(string name, float defaultValue, float min, float max) : base(name)
+        public NumberSetting(string id, string name, float defaultValue, float min, float max) : base(id, name)
         {
             Min = min;
             Max = max;
@@ -41,7 +41,7 @@ namespace UIFramework.Settings
             Value = _defaultValue;
         }
 
-        public override void DrawUI(UiStyles styles)
+        public override void DrawUI(UIStyles styles)
         {
             GUILayout.BeginHorizontal();
             GUILayout.Label(Name, styles.LabelStyle);

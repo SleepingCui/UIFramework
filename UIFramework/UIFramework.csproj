@@ -63,16 +63,19 @@
     </ItemGroup>
     <ItemGroup>
         <Compile Include="TextureFactory.cs" />
-        <Compile Include="UiController.cs" />
-        <Compile Include="UiFramework.cs" />
-        <Compile Include="UiStyles.cs" />
-        <Compile Include="Models\UiModule.cs" />
-        <Compile Include="Models\UiPanel.cs" />
+        <Compile Include="UIController.cs" />
+        <Compile Include="UIManager.cs" />
+        <Compile Include="UIStyles.cs" />
+        <Compile Include="Models\UIModule.cs" />
+        <Compile Include="Models\UIPanel.cs" />
         <Compile Include="Persistence\ConfigSerializer.cs" />
         <Compile Include="Settings\BoolSetting.cs" />
+        <Compile Include="Settings\DropdownSetting.cs" />
         <Compile Include="Settings\ISetting.cs" />
         <Compile Include="Settings\KeybindSetting.cs" />
         <Compile Include="Settings\NumberSetting.cs" />
+        <Compile Include="Settings\OptionsSettingBase.cs" />
+        <Compile Include="Settings\SegmentedSetting.cs" />
         <Compile Include="Properties\AssemblyInfo.cs"/>
     </ItemGroup>
     <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets"/>

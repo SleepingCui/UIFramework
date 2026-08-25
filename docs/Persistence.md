@@ -1,12 +1,12 @@
 # 持久化
 
-配置经 Newtonsoft.Json 存为 JSON 文件（路径由 `UiFramework.SetSaveFile` 指定，如 mod 安装目录下的 `config.json`）。
+配置经 Newtonsoft.Json 存为 JSON 文件（路径由 `UIManager.SetSaveFile` 指定，如 mod 安装目录下的 `config.json`）。
 
 ## 保存内容
 
 | 数据 | 说明 |
 |---|---|
-| `UiScale` | UI 缩放（float） |
+| `UIScale` | UI 缩放（float） |
 | 面板位置 `X` / `Y` | 每个面板的窗口左上角 |
 | 模块 `Enabled` | 每个模块的开关状态 |
 | 设置值 | 每个设置项的当前值（bool / float / KeyCode 字符串） |
@@ -17,7 +17,7 @@
 
 ```json
 {
-  "UiScale": 1.0,
+  "UIScale": 1.0,
   "Panels": {
     "panel1": {
       "X": 50.0,
@@ -42,16 +42,16 @@
 
 | 时机 | 说明 |
 |---|---|
-| **防抖自动保存** | 任何变更（设置值 / 模块开关 / 拖拽窗口）标记 dirty，`UiController.Update` 距上次保存 ≥ 1s 后写盘 |
+| **防抖自动保存** | 任何变更（设置值 / 模块开关 / 拖拽窗口）标记 dirty，`UIController.Update` 距上次保存 ≥ 1s 后写盘 |
 | **OnApplicationQuit** | 游戏退出兜底，保证最后一次变更落盘 |
 | **mod 关闭** | `OnToggle(false)` → `Save()` |
-| **手动** | `UiFramework.Save()` 立即写盘 |
+| **手动** | `UIManager.Save()` 立即写盘 |
 
 > 拖拽滑块时 `Changed` 每帧都可能触发，防抖保证不频繁写盘。
 
 ## 加载流程
 
-`UiFramework.Load()`（mod 入口 Load 末尾调用）：
+`UIManager.Load()`（mod 入口 Load 末尾调用）：
 
 1. 文件不存在 → 静默跳过，全部使用代码默认值
 2. 反序列化 `SaveRoot` → 按面板标题匹配已注册面板（未匹配则跳过）

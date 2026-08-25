@@ -5,28 +5,16 @@ using UIFramework.Settings;
 namespace UIFramework
 {
     /// <summary>
-    /// 框架的 MonoBehaviour 驱动（由 <see cref="UiFramework.Register"/> 自动创建，无需手动挂载）：
-    /// 处理全局热键、模块绑定热键、输入捕获、窗口绘制、光标管理与防抖自动保存。
-    ///
-    /// 交互语义：
-    /// 左键点击模块 = 切换开关；右键点击 = 打开/关闭设置子窗口；
-    /// 标题栏拖拽 = 移动窗口；子窗口标题栏右侧 X = 关闭。
+    /// 框架的 MonoBehaviour 驱动
     /// </summary>
-    public class UiController : MonoBehaviour
+    public class UIController : MonoBehaviour
     {
-        /// <summary>面板内容区最大高度，超出后出现滚动条</summary>
         private const int MaxPanelContentHeight = 420;
-
-        /// <summary>自动保存防抖间隔（s）</summary>
         private const float AutoSaveInterval = 1.0f;
-
-        /// <summary>模块名左侧 ● 指示的固定绘制宽度</summary>
         private const float DotWidth = 14f;
-
-        /// <summary>● 指示距按钮左缘的边距</summary>
         private const float DotLeftMargin = 4f;
 
-        private readonly UiStyles _styles = new UiStyles();
+        private readonly UIStyles _styles = new UIStyles();
         private bool _stylesInitialized;
         private float _lastSaveTime;
 
@@ -37,21 +25,21 @@ namespace UIFramework
         private void Awake()
         {
             // 为所有面板与模块分配种子化窗口 ID
-            foreach (var panel in UiFramework.Panels)
+            foreach (var panel in UIManager.Panels)
             {
-                panel.WindowID = UiFramework.NextWindowId();
+                panel.WindowID = UIManager.NextWindowId();
                 foreach (var mod in panel.Modules)
                 {
-                    mod.SubWindowID = UiFramework.NextWindowId();
+                    mod.SubWindowID = UIManager.NextWindowId();
                 }
             }
         }
 
         private void Update()
         {
-            if (Input.GetKeyDown(UiFramework.ToggleKey))
+            if (Input.GetKeyDown(UIManager.ToggleKey))
             {
-                UiFramework.ShowGUI = !UiFramework.ShowGUI;
+                UIManager.ShowGUI = !UIManager.ShowGUI;
             }
 
             HandleGlobalBinds();
@@ -62,7 +50,7 @@ namespace UIFramework
         /// <summary>处理各模块的全局开关热键</summary>
         private void HandleGlobalBinds()
         {
-            foreach (var panel in UiFramework.Panels)
+            foreach (var panel in UIManager.Panels)
             {
                 foreach (var mod in panel.Modules)
                 {
@@ -78,7 +66,7 @@ namespace UIFramework
         /// <summary>界面显示时强制显示光标并解除锁定，隐藏时恢复原状</summary>
         private void HandleCursor()
         {
-            bool show = UiFramework.ShowGUI;
+            bool show = UIManager.ShowGUI;
             if (show && !_cursorCaptured)
             {
                 _cursorCaptured = true;
@@ -98,21 +86,21 @@ namespace UIFramework
         /// <summary>防抖自动保存：有变更且距上次保存超过间隔时写盘</summary>
         private void AutoSave()
         {
-            if (UiFramework.HasPendingSave() && Time.unscaledTime - _lastSaveTime >= AutoSaveInterval)
+            if (UIManager.HasPendingSave() && Time.unscaledTime - _lastSaveTime >= AutoSaveInterval)
             {
-                UiFramework.Save();
+                UIManager.Save();
                 _lastSaveTime = Time.unscaledTime;
             }
         }
 
         private void OnApplicationQuit()
         {
-            UiFramework.Save();
+            UIManager.Save();
         }
 
         private void OnGUI()
         {
-            if (!UiFramework.ShowGUI) return;
+            if (!UIManager.ShowGUI) return;
 
             if (!_stylesInitialized)
             {
@@ -123,27 +111,28 @@ namespace UIFramework
             GUI.depth = -9999;
 
             Matrix4x4 backupMatrix = GUI.matrix;
-            GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(UiFramework.UIScale, UiFramework.UIScale, 1f));
+            GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(UIManager.UIScale, UIManager.UIScale, 1f));
 
             HandleKeybindInput();
+            HandleDropdownClose();
 
             // 主面板
-            for (int i = 0; i < UiFramework.Panels.Count; i++)
+            for (int i = 0; i < UIManager.Panels.Count; i++)
             {
-                var panel = UiFramework.Panels[i];
+                var panel = UIManager.Panels[i];
                 Rect before = panel.WindowRect;
                 panel.WindowRect = GUILayout.Window(panel.WindowID, panel.WindowRect,
                     (id) => DrawPanelContent(id, panel), "", _styles.WindowStyle);
                 if (panel.WindowRect != before)
                 {
-                    UiFramework.RequestSave();
+                    UIManager.RequestSave();
                 }
             }
 
             // 子窗口
-            for (int i = 0; i < UiFramework.Panels.Count; i++)
+            for (int i = 0; i < UIManager.Panels.Count; i++)
             {
-                foreach (var mod in UiFramework.Panels[i].Modules)
+                foreach (var mod in UIManager.Panels[i].Modules)
                 {
                     if (mod.IsWindowOpen)
                     {
@@ -156,13 +145,13 @@ namespace UIFramework
             GUI.matrix = backupMatrix;
         }
 
-        /// <summary>子窗口内按键绑定捕获：任意处于绑定状态的 KeybindSetting 捕获下一次按键，Esc 取消</summary>
+        /// <summary>子窗口内按键绑定捕获</summary>
         private void HandleKeybindInput()
         {
             Event e = Event.current;
             if (e != null && e.isKey && e.type == EventType.KeyDown)
             {
-                foreach (var panel in UiFramework.Panels)
+                foreach (var panel in UIManager.Panels)
                 {
                     foreach (var mod in panel.Modules)
                     {
@@ -182,9 +171,45 @@ namespace UIFramework
             }
         }
 
+        /// <summary>
+        /// 必须在窗口绘制循环之前执行——后续控件（主面板按钮、前面的设置项等）会 Event.Use()，导致在 DrawUI 内检查不到 MouseDown。
+        /// 子窗口隐藏时强制复位弹层状态。
+        /// </summary>
+        private void HandleDropdownClose()
+        {
+            if (Event.current.type != EventType.MouseDown) return;
+
+            foreach (var panel in UIManager.Panels)
+            {
+                foreach (var mod in panel.Modules)
+                {
+                    for (int i = 0; i < mod.Settings.Count; i++)
+                    {
+                        DropdownSetting setting = mod.Settings[i] as DropdownSetting;
+                        if (setting == null) continue;
+
+                        if (!mod.IsWindowOpen)
+                        {
+                            setting.ClosePopup();
+                            continue;
+                        }
+                        // InteractiveRect 是窗口内 GetLastRect 的窗口局部坐标；这里加上子窗口屏幕位置转到 GUI 空间，
+                        // 与顶层 OnGUI 的 mousePosition（屏幕坐标，UIScale=1 时与 GUI 空间重合）比较
+                        Rect r = setting.InteractiveRect;
+                        r.x += mod.SubWindowRect.x;
+                        r.y += mod.SubWindowRect.y;
+                        if (setting.PopupOpen && !r.Contains(Event.current.mousePosition))
+                        {
+                            setting.ClosePopup();
+                        }
+                    }
+                }
+            }
+        }
+
         // 形参 windowID 由 GUILayout.Window 的委托签名要求，框架内部无需使用
         // ReSharper disable once UnusedParameter.Local
-        private void DrawPanelContent(int windowID, UiPanel panel)
+        private void DrawPanelContent(int windowID, UIPanel panel)
         {
             GUILayout.BeginVertical();
             GUILayout.Space(2);
@@ -237,7 +262,7 @@ namespace UIFramework
         }
         
         // ReSharper disable once UnusedParameter.Local
-        private void DrawSubSettingsWindow(int windowID, UiModule mod)
+        private void DrawSubSettingsWindow(int windowID, UIModule mod)
         {
             GUILayout.BeginVertical();
             GUILayout.Space(2);
