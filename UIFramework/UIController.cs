@@ -141,7 +141,9 @@ namespace UIFramework
                     }
                 }
             }
-
+            
+           
+            
             GUI.matrix = backupMatrix;
         }
 
@@ -193,8 +195,7 @@ namespace UIFramework
                             setting.ClosePopup();
                             continue;
                         }
-                        // InteractiveRect 是窗口内 GetLastRect 的窗口局部坐标；这里加上子窗口屏幕位置转到 GUI 空间，
-                        // 与顶层 OnGUI 的 mousePosition（屏幕坐标，UIScale=1 时与 GUI 空间重合）比较
+                        
                         Rect r = setting.InteractiveRect;
                         r.x += mod.SubWindowRect.x;
                         r.y += mod.SubWindowRect.y;
@@ -286,11 +287,41 @@ namespace UIFramework
 
             GUILayout.Space(6);
 
-            // 绘制具体的设置项
+            DropdownSetting activeDropdown = null;
             foreach (var setting in mod.Settings)
             {
+                if (setting is DropdownSetting ds && ds.PopupOpen)
+                {
+                    activeDropdown = ds;
+                    break;
+                }
+            }
+
+            bool wasEnabled = GUI.enabled;
+            
+            foreach (var setting in mod.Settings)
+            {
+                if (activeDropdown != null && setting != activeDropdown)
+                {
+                    if (Event.current.isMouse && activeDropdown.InteractiveRect.Contains(Event.current.mousePosition))
+                    {
+                        GUI.enabled = false;
+                    }
+                }
+
                 setting.DrawUI(_styles);
+                GUI.enabled = wasEnabled;
                 GUILayout.Space(3);
+            }
+            
+            if (activeDropdown != null)
+            {
+                activeDropdown.DrawPopupOverlay(_styles);
+                float extraHeight = activeDropdown.GetExtraPopupHeight();
+                if (extraHeight > 0)
+                {
+                    GUILayout.Space(extraHeight);
+                }
             }
 
             GUILayout.EndVertical();

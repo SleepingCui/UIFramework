@@ -61,7 +61,7 @@ namespace UIFramework.Models
             UIManager.RequestSave();
         }
 
-        // <summary>添加一个自定义设置项并返回它本身</summary>
+        // 添加一个自定义设置项并返回它本身
         public T AddSetting<T>(T setting) where T : ISetting
         {
             Settings.Add(setting);
@@ -136,8 +136,19 @@ namespace UIFramework.Models
             KeybindSetting s = Find<KeybindSetting>(id);
             return s != null ? s.Key : KeyCode.None;
         }
-
-        // 取下拉/分段控制器的选中索引；未找到或未设置时返回 0
+        
+        public UIModule ColorPicker(string id, string name, Color defaultColor, bool showAlpha = false)
+        {
+            AddSetting(new ColorPickerSetting(id, name, defaultColor, showAlpha));
+            return this;
+        }
+        
+        public Color GetColor(string id)
+        {
+            ColorPickerSetting s = Find<ColorPickerSetting>(id);
+            return s != null ? s.Value : Color.white;
+        }
+        
         public int GetIndex(string id)
         {
             OptionsSettingBase s = Find<OptionsSettingBase>(id);

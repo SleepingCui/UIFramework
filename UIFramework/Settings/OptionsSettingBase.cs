@@ -59,13 +59,18 @@ namespace UIFramework.Settings
         /// <summary>恢复值：容错转换（JSON 里的整数是 long/Int64），畸形值回退默认索引</summary>
         public override void SetValue(object newValue)
         {
-            int index = _defaultIndex;
-            if (newValue != null)
+            if (newValue == null) return;
+
+            try
             {
-                try { index = Convert.ToInt32(newValue); }
-                catch { index = _defaultIndex; }
+                // 兼容 long、double、string 等各种 JSON 转换出来的数值类型
+                int parsedValue = Convert.ToInt32(newValue);
+                Value = parsedValue;
             }
-            Value = index;
+            catch
+            {
+                Value = 0;
+            }
         }
     }
 }

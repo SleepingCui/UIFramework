@@ -62,6 +62,7 @@
         </Reference>
     </ItemGroup>
     <ItemGroup>
+        <Compile Include="Settings\ColorPickerSetting.cs" />
         <Compile Include="TextureFactory.cs" />
         <Compile Include="UIController.cs" />
         <Compile Include="UIManager.cs" />
